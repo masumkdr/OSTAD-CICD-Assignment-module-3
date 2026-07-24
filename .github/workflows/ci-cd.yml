@@ -80,5 +80,44 @@ jobs:
           path: test-results/
           if-no-files-found: error
           retention-days: 7
+  deploy:
+    name: deploy to self-hosted runner
+    needs: test
+    runs-on: self-hosted
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
 
+      - name: Download test results artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ env.ARTIFACT_NAME }}
+          path: downloaded-test-results
+
+      - name: Display artifact content
+        run: |
+          echo "=== Downloaded files ==="
+          ls -lR downloaded-test-results
+          echo "=== test-results.txt ==="
+          cat downloaded-test-results/test-results.txt
+
+      - name: Verify runner environment
+        run: |
+          echo "Runner  : $RUNNER_NAME"
+          node -v && npm -v && pm2 -v
+
+      - name: Deploy application
+        run: |
+          chmod +x ./deploy.sh
+          ./deploy.sh
+
+      - name: Health check
+        run: |
+          sleep 5
+          echo "--- GET / ---"
+          curl -fsS http://localhost:3000/ | head -5
+          echo "--- GET /api ---"
+          curl -fsS http://localhost:3000/api
+          echo ""
+          pm2 list
 
