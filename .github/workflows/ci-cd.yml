@@ -1,0 +1,84 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+env:
+  NODE_VERSION: '22'
+  ARTIFACT_NAME: test-results
+
+jobs:
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: code checkout
+        uses: actions/checkout@v4
+
+      - name: setup nodejs ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Install node dependencies
+        run: npm ci
+
+      - name: run tests and capture results to file
+        shell: bash
+        run: |
+          mkdir -p test-results
+          REPORT=test-results/test-results.txt
+          {
+            echo "========================================"
+            echo " TEST REPORT"
+            echo "========================================"
+            echo "Repository : $GITHUB_REPOSITORY"
+            echo "Branch     : $GITHUB_REF_NAME"
+            echo "Commit     : $GITHUB_SHA"
+            echo "Run number : $GITHUB_RUN_NUMBER"
+            echo "Timestamp  : $(date -u '+%Y-%m-%d %H:%M:%S UTC')"
+            echo "Node       : $(node -v)"
+            echo "----------------------------------------"
+          } > "$REPORT"
+
+          set +e
+          npm run check 2>&1 | tee -a "$REPORT"
+          STATUS=${PIPESTATUS[0]}
+          set -e
+
+          {
+            echo "----------------------------------------"
+            if [ "$STATUS" -eq 0 ]; then
+              echo "RESULT: ALL TESTS PASSED (exit code 0)"
+            else
+              echo "RESULT: TESTS FAILED (exit code $STATUS)"
+            fi
+          } >> "$REPORT"
+
+          exit $STATUS
+
+      - name: publish result to job summary
+        if: always()
+        run: |
+          echo '### Test Results' >> "$GITHUB_STEP_SUMMARY"
+          echo '```text' >> "$GITHUB_STEP_SUMMARY"
+          cat test-results/test-results.txt >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: upload test result to artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with: 
+          name: ${{ env.ARTIFACT_NAME }}
+          path: test-results/
+          if-no-files-found: error
+          retention-days: 7
+
+
