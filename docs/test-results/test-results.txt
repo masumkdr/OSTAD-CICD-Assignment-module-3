@@ -1,0 +1,27 @@
+========================================
+ TEST REPORT
+========================================
+Repository : masumkdr/OSTAD-CICD-Assignment-module-3
+Branch     : main
+Commit     : ff8fa650a725d156946a64ae415f0baeedfc7541
+Run number : 2
+Timestamp  : 2026-07-24 16:37:06 UTC
+Node       : v22.23.1
+----------------------------------------
+
+> node-express-app@1.0.0 check
+> mocha test/**/*.test.js
+
+
+
+  Server Tests
+    GET /
+      ✔ should return HTML file
+    GET /api
+      ✔ should return Hello World message
+
+
+  2 passing (31ms)
+
+----------------------------------------
+RESULT: ALL TESTS PASSED (exit code 0)
